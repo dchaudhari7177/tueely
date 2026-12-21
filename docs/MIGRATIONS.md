@@ -23,7 +23,7 @@ From the client's folder:
 
 **Always migrate before deploying.** New code may need the new columns. For the moments in between, the old code runs on the new database, so a migration must never break the release before it.
 
-Nothing enforces this order yet: `pnpm run deploy` doesn't check the database. From the fleet's root, `pnpm migrations:check` lists clients with files not copied yet, but it can't tell whether copied files have been applied.
+Nothing enforces this order yet: `pnpm run deploy` doesn't check the database. `tueely migrations --check` in a site lists files not copied yet, but it can't tell whether copied files have been applied.
 
 ## Changing a module's data
 
@@ -50,7 +50,7 @@ If the old code still needs a column, dropping it breaks the live site between m
 | 0.6 | Copy any rows still missing `b` | Uses only `b` |
 | 0.7 or later | Drop `a` | No change |
 
-- **Release the drop only when every client is on a version that no longer uses `a`.** Here that's 0.6. Say so in the changelog too, because sites outside our fleet may skip versions.
+- **Release the drop only when every client is on a version that no longer uses `a`.** Here that's 0.6. Say so in the changelog too, because sites may skip versions.
 - **Upgrade to 0.5 at a quiet time.** If someone edits `a` after the migration runs but before the new code is live, `b` keeps the old value.
 - **Often the best choice is not to rename.** Columns aren't shown to owners, so an imperfect name costs little.
 
