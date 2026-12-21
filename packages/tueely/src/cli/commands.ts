@@ -1,3 +1,23 @@
+import { parseArgs } from "node:util";
+
+export function parseCommand(argv: string[]) {
+  const [command = "help", ...args] = argv;
+  const migrations = command === "migrations";
+  try {
+    const { values } = parseArgs({
+      args,
+      options: migrations ? { check: { type: "boolean" } } : {},
+      strict: true,
+      allowPositionals: false,
+    });
+    return { command, checkOnly: values.check === true };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const usage = migrations ? "migrations [--check]" : command;
+    throw new Error(`${message}. Usage: tueely ${usage}`);
+  }
+}
+
 export interface Command {
   readonly name: string;
   readonly summary: string;
