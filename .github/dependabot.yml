@@ -12,6 +12,16 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Development tools only. The package's peerDependencies ranges are public
+    # API (what sites must install), so they change by hand, with a changeset.
+    allow:
+      - dependency-type: development
     groups:
       dev-tools:
         dependency-type: development
+    ignore:
+      # @types/node describes the Node APIs the code may use, so it follows the
+      # Node version CI runs and sites use (.nvmrc), not the newest Node. Raise
+      # its major by hand together with .nvmrc. Minor and patch updates still come.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
