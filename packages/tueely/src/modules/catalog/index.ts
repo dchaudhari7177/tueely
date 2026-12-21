@@ -28,6 +28,10 @@ export function catalog(options: CatalogOptions = {}) {
         default: true,
         description: "Show prices on the public site.",
       },
+      "catalog.sectionNav": {
+        default: false,
+        description: "Show a bar of category links that stays at the top of the page while scrolling.",
+      },
     },
     vocabulary: {
       "catalog.title": "Catalog",
@@ -40,6 +44,15 @@ export function catalog(options: CatalogOptions = {}) {
       "catalog.soldOut": "Sold out",
       "catalog.empty": "Nothing here yet. Check back soon.",
       "catalog.featured": "Featured",
+      "catalog.all": "All",
+      "catalog.filter": "Filter",
+      "catalog.tags": "Tags",
+      // Words for tags on items. A tag without words here shows as itself: "chef-special" as "Chef special".
+      "catalog.tag.vegetarian": "Vegetarian",
+      "catalog.tag.vegan": "Vegan",
+      "catalog.tag.gluten-free": "Gluten-free",
+      "catalog.tag.spicy": "Spicy",
+      "catalog.tag.new": "New",
     },
     permissions: ["catalog.view", "catalog.edit"],
     routes: [{ id: "catalog.index", path: "catalog", file: "dist/modules/catalog/routes/catalog-page.js" }],

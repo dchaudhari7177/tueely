@@ -64,7 +64,7 @@
     "dist",
     "!dist/**/*.test.*",
     "src",
-    "!src/**/*.test.ts",
+    "!src/**/*.test.*",
     "migrations",
     "theme.css"
   ],

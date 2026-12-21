@@ -10,4 +10,9 @@ describe("presets", () => {
     expect(food.nav).toEqual([{ href: "/menu", label: "Menu" }]);
     expect(shop.nav).toEqual([{ href: "/products", label: "Products" }]);
   });
+
+  it("tell search engines what kind of business it is", () => {
+    expect(resolveSite({ site: { name: "Café" }, preset: restaurant(), modules: [] }).businessType).toBe("Restaurant");
+    expect(resolveSite({ site: { name: "Shop" }, preset: retail(), modules: [] }).businessType).toBe("Store");
+  });
 });

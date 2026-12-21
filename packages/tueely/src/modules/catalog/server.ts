@@ -1,6 +1,11 @@
 // import { listCatalog, listFeaturedItems } from "tueely/catalog/server"
 // Server only: use in loaders, the package's or a client page's.
 import type { Database } from "../../server/index.js";
+import { parseTags } from "./tags.js";
+
+export { catalogStructuredData } from "./structured-data.js";
+export type { CatalogStructuredDataOptions } from "./structured-data.js";
+export { catalogTags, filterCatalog, tagLabel } from "./tags.js";
 
 export interface CatalogItem {
   readonly id: string;
@@ -11,6 +16,8 @@ export interface CatalogItem {
   readonly imageUrl: string | null;
   readonly isFeatured: boolean;
   readonly isSoldOut: boolean;
+  /** Lowercase words such as "vegetarian" or "gluten-free". Empty when the item has none. */
+  readonly tags: readonly string[];
 }
 
 export interface CatalogCategory {
@@ -30,10 +37,12 @@ interface ItemRow {
   image_url: string | null;
   is_featured: number;
   is_sold_out: number;
+  tags: string | null;
 }
 
+// i.tags needs catalog migration 0002.
 const ITEM_COLUMNS =
-  "i.id, i.category_id, i.name, i.description, i.price_minor, i.image_url, i.is_featured, i.is_sold_out";
+  "i.id, i.category_id, i.name, i.description, i.price_minor, i.image_url, i.is_featured, i.is_sold_out, i.tags";
 
 // Visible items whose category is visible too. Hiding a category hides its
 // items; an item with no category (c.id IS NULL) still shows.
@@ -51,6 +60,7 @@ function toItem(row: ItemRow): CatalogItem {
     imageUrl: row.image_url,
     isFeatured: row.is_featured === 1,
     isSoldOut: row.is_sold_out === 1,
+    tags: parseTags(row.tags),
   };
 }
 
