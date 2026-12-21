@@ -1,6 +1,6 @@
 {
   "name": "tueely",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The open-source package behind Tueely sites: websites, ordering, tills and admin for small businesses, on Cloudflare Workers.",
   "license": "MPL-2.0",
   "type": "module",
