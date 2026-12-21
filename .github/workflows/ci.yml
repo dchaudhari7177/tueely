@@ -1,0 +1,38 @@
+# Runs on every pull request: build, typecheck, test, check what the package
+# would publish, and make sure a change to it carries a changeset.
+
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # changeset status compares against main
+          persist-credentials: false
+
+      # Installs pnpm (version from package.json), Node (from .nvmrc), then
+      # runs pnpm install --frozen-lockfile.
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          require-lockfile: true
+
+      - run: pnpm check
+
+      - name: Require a changeset for package changes
+        # The Release pull request consumes changesets, so it never has one.
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')
+        run: pnpm changeset status --since=origin/${{ github.base_ref }}

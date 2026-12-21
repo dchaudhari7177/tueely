@@ -1,0 +1,57 @@
+/*
+ * tueely/theme.css: the package's design tokens.
+ *
+ * A client's app/app.css imports this after Tailwind, then its own tokens:
+ *
+ *   @import "tailwindcss";
+ *   @import "tueely/theme.css";
+ *   @import "../theme/tokens.css";
+ *
+ * Every package page and component is styled only with these tokens
+ * (bg-background, text-primary, rounded-card, font-display, ...). A client
+ * changes the look of every package page by giving the same variables new
+ * values in its own @theme block. Token names are a public API: renaming
+ * or removing one is a breaking change.
+ */
+
+@theme {
+  /* Page */
+  --color-background: #fbfaf7;
+  --color-foreground: #1c1a17;
+
+  /* Quiet surfaces and secondary text */
+  --color-muted: #f1eee8;
+  --color-muted-foreground: #6b655c;
+
+  /* Brand colour: links, buttons, the active nav item */
+  --color-primary: #1f5c4a;
+  --color-primary-foreground: #ffffff;
+
+  /* A second colour for highlights and badges */
+  --color-accent: #e0a23a;
+  --color-accent-foreground: #1c1a17;
+
+  /* Cards and lines */
+  --color-card: #ffffff;
+  --color-border: #e4dfd6;
+
+  /* Type */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: ui-serif, Georgia, "Times New Roman", serif;
+
+  /* Corners */
+  --radius-card: 0.75rem;
+}
+
+/* Page defaults, from the tokens above. A client can override any of it. */
+@layer base {
+  html {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Lets Tailwind see the classes the package's pages use, wherever tueely is installed. */
+@source "./dist";

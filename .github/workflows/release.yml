@@ -1,0 +1,88 @@
+# The only workflow allowed to send packages to npm. npm's trusted publishing
+# is tied to this file's name, so don't rename it and don't publish from any
+# other workflow.
+#
+# On every push to main, one of two things happens:
+#   * Changesets are waiting: open or update the "Release" pull request,
+#     which bumps versions and writes changelogs. Nothing goes to npm.
+#   * No changesets are waiting (the Release PR was just merged): stage
+#     every new version on npm. Staged versions are invisible to installs
+#     until a maintainer approves them with 2FA (pnpm release:approve).
+#
+# Run it by hand (Actions tab, "Run workflow") to stage a snapshot of main
+# under the "next" tag, e.g. 0.3.0-next-20261216120000, for testing.
+
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One release run at a time. A second run waits; it is never cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release:
+    # Never runs in forks, such as a personal copy of this repo.
+    if: github.repository == 'tueely/tueely' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: npm # npm trusts only jobs in this environment
+    permissions:
+      contents: write # release commit, git tags, GitHub releases
+      pull-requests: write # open and update the Release pull request
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          require-lockfile: true
+
+      - run: pnpm check
+
+      - uses: changesets/action@v2
+        with:
+          version-script: pnpm changeset version
+          publish-script: pnpm release
+          pr-title: Release
+          commit-message: Release
+        env:
+          # The changelog generator uses it to link each entry to its pull request.
+          GITHUB_TOKEN: ${{ github.token }}
+
+  snapshot:
+    if: github.repository == 'tueely/tueely' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          require-lockfile: true
+
+      - name: Version as a snapshot
+        run: pnpm changeset version --snapshot next
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - run: pnpm check
+
+      # Stages under the "next" tag, so "latest" never moves. No git tags.
+      - run: pnpm changeset publish --tag next --no-git-tag
