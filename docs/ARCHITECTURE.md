@@ -1,16 +1,16 @@
 # How Tueely fits together
 
-Two repos:
+Two parts:
 
-| Repo | Public? | What's in it | Who changes it |
-| --- | --- | --- | --- |
-| **tueely/tueely** (this one) | Public, MPL-2.0 | The npm package `tueely` | Changes that help every business |
-| **tueely/fleet** | Private | One folder per client, under `clients/` | Changes that make one business look and read like itself |
+| Part | What's in it | Who changes it |
+| --- | --- | --- |
+| **The package** (this repo, MPL-2.0) | The npm package `tueely` | Changes that help every business |
+| **A site** | One business's folder: a small React Router app that installs `tueely` | Changes that make one business look and read like itself |
 
-A client folder installs `tueely` like any other dependency. All behaviour lives in the package. The client folder holds only what's different about that business: config, theme tokens, a few pages of its own, a logo. Its content (menu, prices, hours, orders) lives in its own D1 database.
+A site installs `tueely` like any other dependency. All behaviour lives in the package. The site holds only what's different about that business: config, theme tokens, a few pages of its own, a logo. Its content (menu, prices, hours, orders) lives in its own D1 database. Tueely keeps the sites it runs for its clients in one private repo, one folder each, but a site anywhere works the same way.
 
 ```
-                     tueely (npm)                                   fleet/clients/<id>
+                     tueely (npm)                                   a site
  ┌──────────────────────────────────────────────┐   ┌───────────────────────────────────────┐
  │ core      defineConfig, defineModule,        │   │ tueely.config.ts  modules, preset,    │
  │           presets, wording, resolveSite      │◀──│                   wording, paths, nav │
@@ -86,7 +86,7 @@ A module is a folder in `src/modules/<name>/` plus `migrations/<name>/`, publish
 - **routes**: pages with a stable id (`catalog.index`) and a default path, which presets and clients can move
 - **nav** links, **migrations**, and `requires` / `enhances` on other modules
 
-Names are generic (catalog, not menu). The restaurant preset turns the catalog into "Menu" at `/menu`, and the retail preset into "Products" at `/products`. The fleet today is mostly restaurants, so the restaurant preset is where the polish goes first. The modules underneath stay general.
+Names are generic (catalog, not menu). The restaurant preset turns the catalog into "Menu" at `/menu`, and the retail preset into "Products" at `/products`. Most sites today are restaurants, so the restaurant preset is where the polish goes first. The modules underneath stay general.
 
 ### Where module lines go
 
@@ -108,7 +108,7 @@ As modules grow, watch for:
 - **Too broad:** a setting that changes the flow rather than a value (a `requireTableNumber` switch is fine; a `mode` that runs different code for restaurants and salons is two modules), a setting, column or branch only one client uses, or a fix for one client breaking another.
 - **Too narrow:** a module with no tables of its own, or one only a single client has enabled after a few months.
 
-Planned: a script in the fleet that lists which clients enable which modules and change which settings. A module only one client enables goes back into that client. A default every client overrides is the wrong default.
+Planned: a report of which sites enable which modules and change which settings. A module only one client enables goes back into that client. A default every client overrides is the wrong default.
 
 ### How modules work together
 
@@ -178,15 +178,14 @@ A client's database is migrated before its new code is deployed, so every migrat
 
 ## Development and release
 
-- **Locally**, the fleet's `pnpm-workspace.yaml` links every client to `../tueely/packages/tueely`, so package and client changes can be made together. `pnpm build` in the package, then refresh.
-- **In production**, each client pins an exact package version. A release is staged by CI and approved by a person with 2FA (see [RELEASING.md](RELEASING.md)). Upgrades reach the fleet as one pull request per client, canary clients first.
+- **Locally**, a site can link to a checkout of this repo instead of npm, so package and site changes can be made together ([RELEASING.md](RELEASING.md#4-trying-a-change-in-a-site-before-its-released)). `pnpm build` in the package, then refresh.
+- **In production**, each site pins an exact package version. A release is staged by CI and approved by a person with 2FA (see [RELEASING.md](RELEASING.md)). Sites upgrade one at a time, a few early ones first.
 
 ## Where it goes next
 
-Roughly in order. Each step is a module or package feature, shown in `clients/demo` first:
+Roughly in order. Each step is a module or package feature, shown on the demo site ([demo.tuee.ly](https://demo.tuee.ly)) first:
 
 1. **Admin and sign-in.** Owner and staff accounts (Google sign-in or an access code, as the live sites already do) and a settings screen generated from module settings. It's package code that modules add their screens to, not a module. Until then, content comes from seed SQL.
 2. **Ordering and checkout.** One `ordering` module: cart, Stripe Checkout and webhooks, orders with statuses, and the order board (a restaurant's kitchen screen). This is where the live sites' ordering code moves into the package, made general.
-3. **Move the first live client.** One live site moves into the fleet as a client folder, on a pinned version, side by side with the old site until it matches.
-4. **CI on a real site.** CI builds a client against every package PR, so a change that breaks sites fails before release.
-5. **Then, as clients need them:** bookings, the till (`pos`), delivery zones, a blog, slots, hooks and page overrides for client-specific pieces, more presets (salon, services).
+3. **CI on a real site.** CI builds the demo site against every package PR, so a change that breaks sites fails before release.
+4. **Then, as sites need them:** bookings, the till (`pos`), delivery zones, a blog, slots, hooks and page overrides for client-specific pieces, more presets (salon, services).

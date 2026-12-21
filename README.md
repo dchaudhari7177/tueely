@@ -46,7 +46,7 @@ export default [index("routes/home.tsx"), ...tueelyRoutes(config)] satisfies Rou
 export default createTueelyHandler({ config, build: () => import("virtual:react-router/server-build") });
 ```
 
-The full reference site, with every customisation point commented, is the demo client in Tueely's fleet.
+See it running at [demo.tuee.ly](https://demo.tuee.ly).
 
 ## Working on the package
 
