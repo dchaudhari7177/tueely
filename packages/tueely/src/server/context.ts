@@ -1,6 +1,15 @@
 // Tueely's server context, for loaders and actions. Use getTueely(context) to access it.
 import { createContext, type RouterContextProvider } from "react-router";
-import type { ResolvedSite } from "../core/index.js";
+import {
+  businessStructuredData,
+  describeContact,
+  describeHours,
+  pageMetaTags,
+  siteOrigin,
+  type MetaTag,
+  type PageMetaInput,
+  type ResolvedSite,
+} from "../core/index.js";
 import type { Database } from "./database.js";
 import type { Settings } from "./settings.js";
 
@@ -40,13 +49,48 @@ export function getTueely(context: Readonly<RouterContextProvider>): TueelyServe
 /**
  * What client's root layout needs to draw the header and footer, send to browser. Use as root loader:
  *
- *   export function loader({ context }: Route.LoaderArgs) {
- *     return getSiteData(context);
+ *   export function loader({ context, request }: Route.LoaderArgs) {
+ *     return getSiteData(context, request);
  *   }
+ *
+ * hours and contact are in the site's words, ready for <OpenStatus>, <HoursTable>
+ * and <ContactDetails> from tueely/ui, or null when the config has none. Whether
+ * the business is open is worked out when the page is served.
+ * structuredData describes the business to search engines: render it with <JsonLd>.
+ * The request gives links their address when the config has no site.url.
  */
-export function getSiteData(context: Readonly<RouterContextProvider>) {
+export function getSiteData(context: Readonly<RouterContextProvider>, request?: Request) {
   const { site } = getTueely(context);
-  return { site: site.site, nav: site.nav };
+  const { timezone, locale } = site.site;
+  return {
+    site: site.site,
+    nav: site.nav,
+    hours: site.openingHours ? describeHours(site.openingHours, { timeZone: timezone, locale, t: site.t, now: new Date() }) : null,
+    contact: describeContact(site.site.contact, site.t),
+    structuredData: businessStructuredData(site, siteOrigin(site, request?.url)),
+  };
 }
 
 export type SiteData = ReturnType<typeof getSiteData>;
+
+/**
+ * Meta tags for one page: title, description, canonical address and the
+ * link preview. Make them in the page's loader and return them from `meta`:
+ *
+ *   export function loader({ context, request }: Route.LoaderArgs) {
+ *     return { meta: getPageMeta(context, request, { title: "Visit us" }) };
+ *   }
+ *   export const meta: Route.MetaFunction = ({ loaderData }) => loaderData?.meta ?? [];
+ *
+ * Leave the title out on the home page. The path is the request's, without
+ * its query string, unless the page gives one.
+ */
+export function getPageMeta(
+  context: Readonly<RouterContextProvider>,
+  request: Request,
+  page: Omit<PageMetaInput, "path"> & { readonly path?: string } = {},
+): MetaTag[] {
+  const { site } = getTueely(context);
+  const url = new URL(request.url);
+  return pageMetaTags(site, siteOrigin(site, url.href), { ...page, path: page.path ?? url.pathname });
+}

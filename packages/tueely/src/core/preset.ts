@@ -9,6 +9,8 @@ export interface PresetDefinition {
   readonly paths?: Readonly<Record<string, string>>;
   /** Default values for module settings. E.g. { "catalog.showSoldOut": false }. */
   readonly settings?: Readonly<Record<string, unknown>>;
+  /** What search engines are told the business is: a schema.org type, e.g. "Restaurant". A site can set its own in site.businessType. */
+  readonly businessType?: string;
 }
 
 export function definePreset(definition: PresetDefinition): PresetDefinition {

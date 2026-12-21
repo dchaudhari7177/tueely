@@ -10,13 +10,13 @@ Everything is one npm package, `tueely`. Its features (the catalog, later orderi
 
 | Import | What it is | Runs in |
 | --- | --- | --- |
-| `tueely` | `defineConfig`, `defineModule`, `definePreset`, `resolveSite` | Anywhere |
-| `tueely/server` | `createTueelyHandler` (the whole Worker), `getTueely(context)` for loaders, settings | Worker |
-| `tueely/ui` | `SiteHeader`, `SiteFooter`, `Price` | Browser and Worker |
+| `tueely` | `defineConfig`, `defineModule`, `definePreset`, `resolveSite`; opening hours, contact details, prices and search-engine helpers | Anywhere |
+| `tueely/server` | `createTueelyHandler` (the whole Worker, with `robots.txt` and `sitemap.xml`), `getTueely(context)` for loaders, `getSiteData` and `getPageMeta` for layouts and pages, settings | Worker |
+| `tueely/ui` | `SiteHeader`, `SiteFooter`, `Price`, `OpenStatus`, `HoursTable`, `ContactDetails`, `JsonLd` | Browser and Worker |
 | `tueely/routes` | `tueelyRoutes(config)`: the enabled modules' pages, for `app/routes.ts` | Build |
 | `tueely/vite` | `tueely()` Vite plugin | Build |
 | `tueely/catalog` | The catalog module: items, categories, prices, sold-out, stock, barcodes | Anywhere |
-| `tueely/catalog/server` | `listCatalog`, `listFeaturedItems` for a site's own pages | Worker |
+| `tueely/catalog/server` | `listCatalog`, `listFeaturedItems`, tag filters and the menu's structured data, for a site's own pages | Worker |
 | `tueely/presets` | `restaurant()`, `retail()`: words, URLs and defaults for a kind of business | Anywhere |
 | `tueely/theme.css` | Design tokens every package page is styled with | CSS |
 | `npx tueely` | `tueely migrations` copies module migrations into a site; more commands to come | Your machine |
@@ -32,7 +32,14 @@ import { catalog } from "tueely/catalog";
 import { restaurant } from "tueely/presets";
 
 export default defineConfig({
-  site: { name: "Example Café", currency: "CAD", timezone: "America/Toronto" },
+  site: {
+    name: "Example Café",
+    url: "https://example.com",
+    currency: "CAD",
+    timezone: "America/Toronto",
+    contact: { phone: "+1 416 555 0123", address: { street: "12 Example Street", city: "Toronto", region: "ON" } },
+    hours: { mon: "closed", tue: "08:00-16:00", sat: "09:00-14:00" },
+  },
   preset: restaurant(),
   modules: [catalog()],
 });

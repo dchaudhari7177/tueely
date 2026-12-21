@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -6,12 +6,15 @@ import { PACKAGE_ROOT } from "../../node/package-root.js";
 import type { Database, Statement } from "../../server/index.js";
 import { listCatalog, listFeaturedItems } from "./server.js";
 
-// A real SQLite database (D1 is SQLite) with the module's own migration,
-// behind the same Database interface the package uses for D1.
+// A real SQLite database (D1 is SQLite) with every one of the module's
+// migrations, in order, behind the same Database interface the package uses for D1.
 function sqliteDb(): { db: Database; sqlite: DatabaseSync } {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON");
-  sqlite.exec(readFileSync(join(PACKAGE_ROOT, "migrations/catalog/0001_init.sql"), "utf8"));
+  const migrations = join(PACKAGE_ROOT, "migrations/catalog");
+  for (const file of readdirSync(migrations).filter((name) => name.endsWith(".sql")).sort()) {
+    sqlite.exec(readFileSync(join(migrations, file), "utf8"));
+  }
   const statement = (sql: string, values: unknown[] = []): Statement => ({
     bind: (...next) => statement(sql, next),
     all: async <T,>() => ({ results: sqlite.prepare(sql).all(...(values as SQLInputValue[])) as T[] }),
@@ -31,12 +34,12 @@ beforeEach(() => {
       ('mains', 'Mains', 1, 1),
       ('empty', 'Empty', 2, 1),
       ('winter', 'Winter specials', 3, 0);
-    INSERT INTO catalog_items (id, category_id, name, position, is_featured, is_sold_out, is_visible) VALUES
-      ('curry', 'mains', 'Curry', 1, 1, 0, 1),
-      ('stew', 'mains', 'Stew', 2, 0, 1, 1),
-      ('secret', 'mains', 'Secret', 3, 0, 0, 0),
-      ('soup', 'winter', 'Soup', 1, 1, 0, 1),
-      ('tea', NULL, 'Tea', 1, 1, 0, 1);
+    INSERT INTO catalog_items (id, category_id, name, position, is_featured, is_sold_out, is_visible, tags) VALUES
+      ('curry', 'mains', 'Curry', 1, 1, 0, 1, '["spicy","gluten-free"]'),
+      ('stew', 'mains', 'Stew', 2, 0, 1, 1, NULL),
+      ('secret', 'mains', 'Secret', 3, 0, 0, 0, NULL),
+      ('soup', 'winter', 'Soup', 1, 1, 0, 1, NULL),
+      ('tea', NULL, 'Tea', 1, 1, 0, 1, '["vegan"]');
   `);
 });
 
@@ -60,7 +63,23 @@ describe("listCatalog", () => {
 
   it("maps columns to camelCase and flags to booleans", async () => {
     const stew = (await listCatalog(db))[0]?.items[1];
-    expect(stew).toMatchObject({ id: "stew", categoryId: "mains", priceMinor: 0, isSoldOut: true, isFeatured: false });
+    expect(stew).toMatchObject({ id: "stew", categoryId: "mains", priceMinor: 0, isSoldOut: true, isFeatured: false, tags: [] });
+  });
+
+  it("reads each item's tags", async () => {
+    const [mains, loose] = await listCatalog(db);
+    expect(mains?.items[0]?.tags).toEqual(["spicy", "gluten-free"]);
+    expect(loose?.items[0]?.tags).toEqual(["vegan"]);
+  });
+
+  it("leaves out tags it can't read instead of breaking the page", async () => {
+    sqlite.exec(`
+      UPDATE catalog_items SET tags = '["Spicy", 3, "mild", "mild", "two words"]' WHERE id = 'curry';
+      UPDATE catalog_items SET tags = 'not json' WHERE id = 'stew';
+      UPDATE catalog_items SET tags = '{"vegan": true}' WHERE id = 'tea';
+    `);
+    const tags = (await listCatalog(db)).flatMap((c) => c.items.map((i) => i.tags));
+    expect(tags).toEqual([["mild"], [], []]);
   });
 });
 

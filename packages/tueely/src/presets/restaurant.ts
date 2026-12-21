@@ -4,6 +4,7 @@ import { definePreset, type PresetDefinition } from "../core/index.js";
 export function restaurant(): PresetDefinition {
   return definePreset({
     name: "restaurant",
+    businessType: "Restaurant",
     vocabulary: {
       "catalog.title": "Menu",
       "catalog.intro": "Made fresh, every day.",

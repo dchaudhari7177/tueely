@@ -151,6 +151,26 @@ The admin is part of the package: sign-in, staff roles, its layout, and a settin
 3. Any loader, the package's or the client's own, calls `getTueely(context)` to get the database, settings and wording. Client pages call the same module query functions as package pages (`listFeaturedItems`), so a custom home page doesn't need its own SQL.
 4. Pages render with theme-token classes only (`bg-primary`, `text-muted-foreground`), so the client's `tokens.css` restyles package pages and client pages alike.
 
+## Site details: hours, contact and search engines
+
+A business's details are part of its config, under `site`: `description`, `url`, `image` (the picture in link previews), `contact` (address, phone, email) and `hours`. Everything that shows them reads them from there, so a site writes them once:
+
+| What a visitor or search engine sees | Drawn by | Data from |
+| --- | --- | --- |
+| "Open now · until 10:00 p.m." | `<OpenStatus>` from `tueely/ui` | `getSiteData(context, request).hours.status` in the root loader |
+| The week's hours, today in bold | `<HoursTable>` | `getSiteData(...).hours` |
+| Address with a directions link, phone, email | `<ContactDetails>` | `getSiteData(...).contact` |
+| The business in search results | `<JsonLd>` in the root layout | `getSiteData(...).structuredData` |
+| A page's title, description and link preview | the page's `meta` export | `getPageMeta(context, request, { title })` in its loader |
+| `/robots.txt` and `/sitemap.xml` | `createTueelyHandler` | the config's pages; its `sitemap` function adds a site's own |
+
+- **Hours** are text in the site's `timezone`: `"11:30-14:30, 17:00-22:00"`, `"17:00-01:00"` for past midnight, `"closed"`. `resolveSite` checks them, and `tueelyRoutes(config)` calls it during the build, so a typo fails `pnpm build` with a message saying what's wrong instead of showing wrong hours.
+- **Open or closed** is worked out in the loader when the page is served, not in the browser, so the HTML from the Worker and the page after hydration always agree.
+- **Words** such as "Open now" and "Get directions" are `core.*` keys, changed under `vocabulary` like any module's.
+- **The logic is plain functions in core** (`parseOpeningHours`, `openStateAt`, `describeHours`, `describeContact`, `pageMetaTags`, `businessStructuredData`). Components only draw what those return, so a site that wants a different look writes its own component from the same data.
+- **Catalog pages** add their own structured data: a `Menu` for food businesses, an `OfferCatalog` for others, with prices and sold-out items.
+- **Planned:** once the admin exists, an owner changes hours and contact details there, and the config's values become the defaults, as settings work today.
+
 ## Customising a client: the rungs
 
 | Rung | Where | Survives package upgrades |

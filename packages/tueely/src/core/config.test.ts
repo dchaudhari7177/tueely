@@ -125,3 +125,55 @@ describe("resolveSite: routes and navigation", () => {
     expect(() => resolveSite({ site: { name: "T" }, modules: [] }).href("catalog.index")).toThrow("No enabled module");
   });
 });
+
+describe("resolveSite: site details", () => {
+  it("has core's own wording, which presets and sites can change", () => {
+    const plain = resolveSite({ site: { name: "T" }, modules: [] });
+    expect(plain.t("core.openNow")).toBe("Open now");
+    expect(plain.t("core.until", { time: "10:00 p.m." })).toBe("until 10:00 p.m.");
+    const site = resolveSite({ site: { name: "T" }, modules: [], vocabulary: { "core.openNow": "We're open" } });
+    expect(site.t("core.openNow")).toBe("We're open");
+  });
+
+  it("takes the business type from the site, then the preset, else LocalBusiness", () => {
+    const food = definePreset({ name: "food", businessType: "Restaurant" });
+    expect(resolveSite({ site: { name: "T" }, modules: [] }).businessType).toBe("LocalBusiness");
+    expect(resolveSite({ site: { name: "T" }, preset: food, modules: [] }).businessType).toBe("Restaurant");
+    expect(resolveSite({ site: { name: "T", businessType: "Bakery" }, preset: food, modules: [] }).businessType).toBe("Bakery");
+  });
+
+  it("checks opening hours when the Worker starts, not when a visitor arrives", () => {
+    expect(resolveSite({ site: { name: "T" }, modules: [] }).openingHours).toBeNull();
+    const site = resolveSite({ site: { name: "T", hours: { tue: "09:00-17:00" } }, modules: [] });
+    expect(site.openingHours?.tue).toEqual([{ opens: 540, closes: 1020 }]);
+    expect(() => resolveSite({ site: { name: "T", hours: { tue: "9 to 5" } }, modules: [] })).toThrow('Opening hours for "tue"');
+  });
+
+  it.each([
+    [{ timezone: "Toronto" }, 'site.timezone must be an IANA time zone such as "America/Toronto", not "Toronto".'],
+    [{ url: "demo.example" }, 'site.url must be the full address the site is served at, like "https://example.com", not "demo.example".'],
+    [{ url: "ftp://demo.example" }, "site.url must be the full address"],
+    [{ businessType: "restaurant" }, 'site.businessType must be a schema.org type such as "Restaurant"'],
+  ])("explains a mistake in the site details: %o", (info, message) => {
+    expect(() => resolveSite({ site: { name: "T", ...info }, modules: [] })).toThrow(message);
+  });
+
+  it("lists the home page and every module page in the sitemap", () => {
+    const withParams = defineModule({
+      name: "pages",
+      package: "tueely",
+      routes: [
+        { id: "pages.index", path: "pages", file: "dist/pages.js" },
+        { id: "pages.page", path: "pages/:slug", file: "dist/page.js" },
+      ],
+    });
+    const site = resolveSite({ site: { name: "T" }, preset: restaurant, modules: [catalog, withParams] });
+    expect(site.sitemapPaths).toEqual(["/", "/menu", "/pages"]);
+  });
+
+  it("lets the site add its own pages to the sitemap, once each", () => {
+    const site = resolveSite({ site: { name: "T" }, modules: [catalog], sitemap: (paths) => [...paths, "/visit", "/catalog"] });
+    expect(site.sitemapPaths).toEqual(["/", "/catalog", "/visit"]);
+    expect(() => resolveSite({ site: { name: "T" }, modules: [], sitemap: () => ["visit"] })).toThrow('Sitemap paths start with "/"');
+  });
+});

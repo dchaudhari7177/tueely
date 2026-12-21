@@ -21,7 +21,8 @@ export function SiteHeader({ site, nav, children }: SiteHeaderProps) {
             {site.tagline ? <span className="text-sm text-muted-foreground">{site.tagline}</span> : null}
           </span>
         </Link>
-        <div className="flex items-center gap-6">
+        {/* Wraps on narrow screens, so children go below the navigation instead of squeezing it. */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           {nav.length > 0 ? (
             <nav aria-label="Main">
               <ul className="flex flex-wrap gap-x-6 gap-y-2">
