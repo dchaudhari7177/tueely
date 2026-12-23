@@ -15,6 +15,16 @@ describe("parseCommand", () => {
     expect(() => parseCommand(["migrations", "extra"])).toThrow(/extra/);
     expect(() => parseCommand(["help", "--check"])).toThrow(/--check/);
   });
+
+  it("leaves unknown commands for the caller to report", () => {
+    expect(parseCommand(["migration", "--check"])).toEqual({ command: "migration", checkOnly: false });
+    expect(parseCommand(["--check", "migrations"])).toEqual({ command: "--check", checkOnly: false });
+  });
+
+  it("leaves unbuilt commands for the caller to report", () => {
+    expect(parseCommand(["new", "acme"])).toEqual({ command: "new", checkOnly: false });
+    expect(parseCommand(["doctor", "--fix"])).toEqual({ command: "doctor", checkOnly: false });
+  });
 });
 
 describe("helpText", () => {
